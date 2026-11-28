@@ -1,0 +1,44 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+env/
+.venv/
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Build and cache
+.cache/
+.vite/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local database exports
+local_data.json
+neon_data.json
+
+# Test resort images
+backend/resorts/WhatsApp_Image_2026-11-08_at_7.38.26_PM.jpeg
+backend/resorts/WhatsApp_Image_2026-11-08_at_7_HFhUJho.38.26_PM.jpeg
