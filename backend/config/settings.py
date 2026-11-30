@@ -26,7 +26,6 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# Trust HTTPS forwarded by Render
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
@@ -134,6 +133,11 @@ STATIC_URL = '/static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Tell Django where our project-level static files are stored.
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+]
+
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
@@ -177,7 +181,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 
-# Media files
+# Media files (kept temporarily for existing uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
