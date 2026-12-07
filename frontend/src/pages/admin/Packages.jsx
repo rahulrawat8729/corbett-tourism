@@ -9,9 +9,17 @@ const initialForm = {
   duration: '',
   price_per_person: '',
   inclusions: '',
-  image: null,
+  image: '',
   is_available: true,
 }
+
+const packageImages = [
+  { value: 'images/packages/package-1.jpeg', label: 'package-1.jpeg' },
+  { value: 'images/packages/package-2.jpeg', label: 'package-2.jpeg' },
+  { value: 'images/packages/package-3.jpeg', label: 'package-3.jpeg' },
+  { value: 'images/packages/package-4.jpeg', label: 'package-4.jpeg' },
+  { value: 'images/packages/package-5.jpeg', label: 'package-5.jpeg' },
+]
 
 function Packages() {
   const [packages, setPackages] = useState([])
@@ -22,12 +30,6 @@ function Packages() {
   const [formData, setFormData] = useState(initialForm)
   const [saving, setSaving] = useState(false)
 
-  const getImageUrl = (imagePath) => {
-    if (!imagePath) return ''
-    if (imagePath.startsWith('http')) return imagePath
-    return `http://127.0.0.1:8000${imagePath}`
-  }
-
   const fetchPackages = async () => {
     try {
       setLoading(true)
@@ -35,6 +37,7 @@ function Packages() {
       setPackages(response.data)
       setError('')
     } catch (err) {
+      console.error(err)
       setError('Unable to load packages.')
     } finally {
       setLoading(false)
@@ -53,15 +56,17 @@ function Packages() {
 
   const openEditModal = (item) => {
     setEditingPackage(item)
+
     setFormData({
       name: item.name || '',
       description: item.description || '',
       duration: item.duration || '',
       price_per_person: item.price_per_person || '',
       inclusions: item.inclusions || '',
-      image: null,
+      image: item.image || '',
       is_available: item.is_available,
     })
+
     setShowModal(true)
   }
 
@@ -72,16 +77,11 @@ function Packages() {
   }
 
   const handleChange = (e) => {
-    const { name, value, type, checked, files } = e.target
+    const { name, value, type, checked } = e.target
 
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === 'checkbox'
-          ? checked
-          : type === 'file'
-            ? files[0]
-            : value,
+      [name]: type === 'checkbox' ? checked : value,
     }))
   }
 
@@ -90,27 +90,14 @@ function Packages() {
     setSaving(true)
     setError('')
 
-    const data = new FormData()
-
-    data.append('name', formData.name)
-    data.append('description', formData.description)
-    data.append('duration', formData.duration)
-    data.append('price_per_person', formData.price_per_person)
-    data.append('inclusions', formData.inclusions)
-    data.append('is_available', formData.is_available)
-
-    if (formData.image) {
-      data.append('image', formData.image)
-    }
-
     try {
       if (editingPackage) {
         await api.patch(
           `packages/manage/${editingPackage.id}/`,
-          data
+          formData
         )
       } else {
-        await api.post('packages/manage/', data)
+        await api.post('packages/manage/', formData)
       }
 
       closeModal()
@@ -192,7 +179,7 @@ function Packages() {
                       <div className="flex items-center gap-3 min-w-52">
                         {item.image ? (
                           <img
-                            src={getImageUrl(item.image)}
+                            src={item.image}
                             alt={item.name}
                             className="w-12 h-12 rounded-lg object-cover"
                           />
@@ -360,18 +347,26 @@ function Packages() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Package Image
+                  Select Package Image
                 </label>
-                <input
-                  type="file"
+
+                <select
                   name="image"
-                  accept="image/*"
+                  value={formData.image}
                   onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-3"
-                />
-                {editingPackage && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Leave empty to keep the existing image.
+                  className="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-600"
+                >
+                  <option value="">Select an image</option>
+                  {packageImages.map((image) => (
+                    <option key={image.value} value={image.value}>
+                      {image.label}
+                    </option>
+                  ))}
+                </select>
+
+                {formData.image && (
+                  <p className="text-xs text-gray-500 mt-2">
+                    Selected: {formData.image.split('/').pop()}
                   </p>
                 )}
               </div>

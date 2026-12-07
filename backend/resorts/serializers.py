@@ -6,21 +6,29 @@ from .models import Resort
 
 
 class ResortSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
+    image = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
 
     class Meta:
         model = Resort
         fields = "__all__"
 
-    def get_image(self, obj):
-        if not obj.image:
-            return None
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
 
-        image_url = staticfiles_storage.url(obj.image)
+        if not instance.image:
+            data["image"] = None
+            return data
+
+        image_url = staticfiles_storage.url(instance.image)
 
         request = self.context.get("request")
 
         if request:
-            return request.build_absolute_uri(image_url)
+            image_url = request.build_absolute_uri(image_url)
 
-        return image_url
+        data["image"] = image_url
+
+        return data

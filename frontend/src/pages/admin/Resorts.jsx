@@ -3,6 +3,20 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2, X, Building2 } from 'lucide-react'
 import api from '../../services/api'
 
+const API_ORIGIN = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+)
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '')
+
+const RESORT_IMAGES = [
+  'images/resorts/resort-1.jpeg',
+  'images/resorts/resort-2.jpeg',
+  'images/resorts/resort-3.jpeg',
+  'images/resorts/resort-4.jpeg',
+  'images/resorts/resort-5.jpeg',
+]
+
 const initialForm = {
   name: '',
   location: '',
@@ -10,13 +24,13 @@ const initialForm = {
   price_per_night: '',
   max_guests: 2,
   facilities: '',
+  image: '',
   is_available: true,
 }
 
 function Resorts() {
   const [resorts, setResorts] = useState([])
   const [formData, setFormData] = useState(initialForm)
-  const [image, setImage] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -28,6 +42,7 @@ function Resorts() {
     try {
       setLoading(true)
       setError('')
+
       const response = await api.get('resorts/manage/')
       setResorts(response.data)
     } catch (err) {
@@ -53,14 +68,19 @@ function Resorts() {
   const openAddForm = () => {
     setEditingId(null)
     setFormData(initialForm)
-    setImage(null)
     setError('')
     setSuccess('')
     setShowForm(true)
   }
 
   const openEditForm = (resort) => {
+    const selectedImage = RESORT_IMAGES.find((path) => {
+      const fileName = path.split('/').pop().replace('.jpeg', '')
+      return resort.image?.includes(fileName)
+    }) || ''
+
     setEditingId(resort.id)
+
     setFormData({
       name: resort.name,
       location: resort.location,
@@ -68,50 +88,54 @@ function Resorts() {
       price_per_night: resort.price_per_night,
       max_guests: resort.max_guests,
       facilities: resort.facilities || '',
+      image: selectedImage,
       is_available: resort.is_available,
     })
-    setImage(null)
+
     setError('')
     setSuccess('')
     setShowForm(true)
   }
 
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return null
+
+    if (imagePath.startsWith('http')) {
+      return imagePath
+    }
+
+    return `${API_ORIGIN}/static/${imagePath}`
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+
     setSaving(true)
     setError('')
     setSuccess('')
 
-    const data = new FormData()
-
-    Object.entries(formData).forEach(([key, value]) => {
-      data.append(key, value)
-    })
-
-    if (image) {
-      data.append('image', image)
-    }
-
     try {
       if (editingId) {
-        await api.patch(`resorts/manage/${editingId}/`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        })
+        await api.patch(
+          `resorts/manage/${editingId}/`,
+          formData
+        )
+
         setSuccess('Resort updated successfully.')
       } else {
-        await api.post('resorts/manage/', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        })
+        await api.post('resorts/manage/', formData)
+
         setSuccess('Resort added successfully.')
       }
 
       setShowForm(false)
       setFormData(initialForm)
-      setImage(null)
       setEditingId(null)
+
       await fetchResorts()
     } catch (err) {
       const responseData = err.response?.data
+
       const message = responseData
         ? Object.entries(responseData)
             .map(([key, value]) => `${key}: ${value}`)
@@ -134,6 +158,7 @@ function Resorts() {
     try {
       setError('')
       await api.delete(`resorts/manage/${id}/`)
+
       setSuccess('Resort deleted successfully.')
       await fetchResorts()
     } catch (err) {
@@ -141,19 +166,13 @@ function Resorts() {
     }
   }
 
-  const getImageUrl = (imagePath) => {
-    if (!imagePath) return null
-
-    return imagePath.startsWith('http')
-      ? imagePath
-      : `http://127.0.0.1:8000${imagePath}`
-  }
-
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Resorts</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Resorts
+          </h1>
           <p className="text-gray-500 mt-1">
             Manage your resort listings.
           </p>
@@ -195,12 +214,24 @@ function Resorts() {
             <table className="w-full text-left">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Resort</th>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Location</th>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Price / Night</th>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Guests</th>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Status</th>
-                  <th className="p-4 text-sm font-semibold text-gray-600">Actions</th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Resort
+                  </th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Location
+                  </th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Price / Night
+                  </th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Guests
+                  </th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Status
+                  </th>
+                  <th className="p-4 text-sm font-semibold text-gray-600">
+                    Actions
+                  </th>
                 </tr>
               </thead>
 
@@ -211,7 +242,7 @@ function Resorts() {
                       <div className="flex items-center gap-3 min-w-48">
                         {resort.image ? (
                           <img
-                            src={getImageUrl(resort.image)}
+                            src={resort.image}
                             alt={resort.name}
                             className="w-14 h-12 object-cover rounded-lg"
                           />
@@ -227,11 +258,17 @@ function Resorts() {
                       </div>
                     </td>
 
-                    <td className="p-4 text-gray-600">{resort.location}</td>
+                    <td className="p-4 text-gray-600">
+                      {resort.location}
+                    </td>
+
                     <td className="p-4 text-gray-700">
                       ₹{resort.price_per_night}
                     </td>
-                    <td className="p-4 text-gray-700">{resort.max_guests}</td>
+
+                    <td className="p-4 text-gray-700">
+                      {resort.max_guests}
+                    </td>
 
                     <td className="p-4">
                       <span
@@ -241,7 +278,9 @@ function Resorts() {
                             : 'bg-red-100 text-red-700'
                         }`}
                       >
-                        {resort.is_available ? 'Available' : 'Unavailable'}
+                        {resort.is_available
+                          ? 'Available'
+                          : 'Unavailable'}
                       </span>
                     </td>
 
@@ -290,7 +329,9 @@ function Resorts() {
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Resort Name</label>
+                <label className="block text-sm font-medium mb-1">
+                  Resort Name
+                </label>
                 <input
                   type="text"
                   name="name"
@@ -302,7 +343,9 @@ function Resorts() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Location</label>
+                <label className="block text-sm font-medium mb-1">
+                  Location
+                </label>
                 <input
                   type="text"
                   name="location"
@@ -314,7 +357,9 @@ function Resorts() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1">
+                  Description
+                </label>
                 <textarea
                   name="description"
                   value={formData.description}
@@ -327,7 +372,9 @@ function Resorts() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Price per Night (₹)</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Price per Night (₹)
+                  </label>
                   <input
                     type="number"
                     name="price_per_night"
@@ -341,7 +388,9 @@ function Resorts() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Maximum Guests</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Maximum Guests
+                  </label>
                   <input
                     type="number"
                     name="max_guests"
@@ -355,7 +404,9 @@ function Resorts() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Facilities</label>
+                <label className="block text-sm font-medium mb-1">
+                  Facilities
+                </label>
                 <textarea
                   name="facilities"
                   value={formData.facilities}
@@ -367,17 +418,38 @@ function Resorts() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Resort Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setImage(e.target.files[0] || null)}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-                {editingId && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Leave empty to keep the current image.
-                  </p>
+                <label className="block text-sm font-medium mb-1">
+                  Select Resort Image
+                </label>
+
+                <select
+                  name="image"
+                  value={formData.image}
+                  onChange={handleChange}
+                  required
+                  className="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-green-700"
+                >
+                  <option value="">Select an image</option>
+
+                  {RESORT_IMAGES.map((imagePath) => (
+                    <option key={imagePath} value={imagePath}>
+                      {imagePath.split('/').pop()}
+                    </option>
+                  ))}
+                </select>
+
+                {formData.image && (
+                  <div className="mt-3">
+                    <p className="text-sm text-gray-500 mb-2">
+                      Image Preview
+                    </p>
+
+                    <img
+                      src={getImageUrl(formData.image)}
+                      alt="Selected resort"
+                      className="w-56 h-36 object-cover rounded-lg border"
+                    />
+                  </div>
                 )}
               </div>
 

@@ -10,13 +10,21 @@ const initialForm = {
   description: '',
   price: '',
   duration: '',
+  image_path: '',
   is_available: true,
 }
+
+const safariImages = [
+  { value: 'images/safaris/safari-1.jpeg', label: 'safari-1.jpeg' },
+  { value: 'images/safaris/safari-2.jpeg', label: 'safari-2.jpeg' },
+  { value: 'images/safaris/safari-3.jpeg', label: 'safari-3.jpeg' },
+  { value: 'images/safaris/safari-4.jpeg', label: 'safari-4.jpeg' },
+  { value: 'images/safaris/safari-5.jpeg', label: 'safari-5.jpeg' },
+]
 
 function Safaris() {
   const [safaris, setSafaris] = useState([])
   const [formData, setFormData] = useState(initialForm)
-  const [image, setImage] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -31,6 +39,7 @@ function Safaris() {
       const response = await api.get('safaris/manage/')
       setSafaris(response.data)
     } catch (err) {
+      console.error(err)
       setError('Unable to load safaris. Please try again.')
     } finally {
       setLoading(false)
@@ -53,7 +62,6 @@ function Safaris() {
   const openAddForm = () => {
     setEditingId(null)
     setFormData(initialForm)
-    setImage(null)
     setError('')
     setSuccess('')
     setShowForm(true)
@@ -61,19 +69,27 @@ function Safaris() {
 
   const openEditForm = (safari) => {
     setEditingId(safari.id)
+
     setFormData({
-      name: safari.name,
-      safari_type: safari.safari_type,
-      zone: safari.zone,
-      description: safari.description,
-      price: safari.price,
-      duration: safari.duration,
+      name: safari.name || '',
+      safari_type: safari.safari_type || 'jeep',
+      zone: safari.zone || '',
+      description: safari.description || '',
+      price: safari.price || '',
+      duration: safari.duration || '',
+      image_path: safari.image_path || '',
       is_available: safari.is_available,
     })
-    setImage(null)
+
     setError('')
     setSuccess('')
     setShowForm(true)
+  }
+
+  const closeForm = () => {
+    setShowForm(false)
+    setEditingId(null)
+    setFormData(initialForm)
   }
 
   const handleSubmit = async (e) => {
@@ -82,35 +98,23 @@ function Safaris() {
     setError('')
     setSuccess('')
 
-    const data = new FormData()
-
-    Object.entries(formData).forEach(([key, value]) => {
-      data.append(key, value)
-    })
-
-    if (image) {
-      data.append('image', image)
-    }
-
     try {
       if (editingId) {
-        await api.patch(`safaris/manage/${editingId}/`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        })
+        await api.patch(
+          `safaris/manage/${editingId}/`,
+          formData
+        )
         setSuccess('Safari updated successfully.')
       } else {
-        await api.post('safaris/manage/', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        })
+        await api.post('safaris/manage/', formData)
         setSuccess('Safari added successfully.')
       }
 
-      setShowForm(false)
-      setFormData(initialForm)
-      setImage(null)
-      setEditingId(null)
+      closeForm()
       await fetchSafaris()
     } catch (err) {
+      console.error(err)
+
       const responseData = err.response?.data
       const message = responseData
         ? Object.entries(responseData)
@@ -137,16 +141,9 @@ function Safaris() {
       setSuccess('Safari deleted successfully.')
       await fetchSafaris()
     } catch (err) {
+      console.error(err)
       setError('Unable to delete safari. Please try again.')
     }
-  }
-
-  const getImageUrl = (imagePath) => {
-    if (!imagePath) return null
-
-    return imagePath.startsWith('http')
-      ? imagePath
-      : `http://127.0.0.1:8000${imagePath}`
   }
 
   const getSafariType = (type) => {
@@ -216,7 +213,7 @@ function Safaris() {
                       <div className="flex items-center gap-3 min-w-48">
                         {safari.image ? (
                           <img
-                            src={getImageUrl(safari.image)}
+                            src={safari.image}
                             alt={safari.name}
                             className="w-14 h-12 object-cover rounded-lg"
                           />
@@ -290,7 +287,7 @@ function Safaris() {
               </h2>
 
               <button
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
                 className="text-gray-500 hover:text-gray-800"
               >
                 <X size={22} />
@@ -299,7 +296,9 @@ function Safaris() {
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Safari Name</label>
+                <label className="block text-sm font-medium mb-1">
+                  Safari Name
+                </label>
                 <input
                   type="text"
                   name="name"
@@ -312,7 +311,9 @@ function Safaris() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Safari Type</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Safari Type
+                  </label>
                   <select
                     name="safari_type"
                     value={formData.safari_type}
@@ -326,7 +327,9 @@ function Safaris() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Zone</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Zone
+                  </label>
                   <input
                     type="text"
                     name="zone"
@@ -339,7 +342,9 @@ function Safaris() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1">
+                  Description
+                </label>
                 <textarea
                   name="description"
                   value={formData.description}
@@ -352,7 +357,9 @@ function Safaris() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Price (₹)</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Price (₹)
+                  </label>
                   <input
                     type="number"
                     name="price"
@@ -366,7 +373,9 @@ function Safaris() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Duration</label>
+                  <label className="block text-sm font-medium mb-1">
+                    Duration
+                  </label>
                   <input
                     type="text"
                     name="duration"
@@ -380,18 +389,23 @@ function Safaris() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Safari Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setImage(e.target.files[0] || null)}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-                {editingId && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Leave empty to keep the current image.
-                  </p>
-                )}
+                <label className="block text-sm font-medium mb-1">
+                  Select Safari Image
+                </label>
+
+                <select
+                  name="image_path"
+                  value={formData.image_path}
+                  onChange={handleChange}
+                  className="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-green-700"
+                >
+                  <option value="">Select an image</option>
+                  {safariImages.map((image) => (
+                    <option key={image.value} value={image.value}>
+                      {image.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <label className="flex items-center gap-2 text-sm">
@@ -408,7 +422,7 @@ function Safaris() {
               <div className="flex justify-end gap-3 pt-3">
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
+                  onClick={closeForm}
                   className="px-5 py-2 border rounded-lg hover:bg-gray-50"
                 >
                   Cancel

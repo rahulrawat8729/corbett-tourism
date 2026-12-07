@@ -7,6 +7,11 @@ from .models import Safari
 
 class SafariSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
+    image_path = serializers.CharField(
+        source="image",
+        required=False,
+        allow_blank=True
+    )
 
     class Meta:
         model = Safari
